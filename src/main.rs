@@ -3,6 +3,8 @@ use std::{path::PathBuf, sync::LazyLock};
 use clap::Parser;
 use tempfile::TempDir;
 
+mod keys;
+
 static VERSION_STRING: LazyLock<String> = LazyLock::new(version);
 
 #[derive(Debug, Parser)]
@@ -42,6 +44,12 @@ fn main() -> Result<(), anyhow::Error> {
     }
 
     load_metadata(&cli)?;
+
+    // libloot determines validity. A problem with the advisory check should
+    // not turn a successfully validated file into a failure.
+    if let Err(err) = keys::check(&cli.metadata_file_path, cli.prelude_file_path.as_deref()) {
+        eprintln!("Warning: could not check for unrecognised keys: {err}");
+    }
 
     println!("SUCCESS!");
     println!();
